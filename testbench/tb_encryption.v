@@ -35,8 +35,12 @@ module tb_encryption;
 
     integer kat_fd, kat_rc, kat_id, kat_total;
     reg [127:0] kat_key, kat_nonce;
-    reg [31:0] kat_ad, kat_pt;
-    reg [159:0] kat_result;
+    reg [(`l > 0? `l-1 : 0):0] kat_ad;
+    reg [(`y > 0? `y-1 : 0):0] kat_pt;
+    reg [(`y > 0? `y+127: 127):0] kat_result;
+    string line;
+    string field, val_str;
+    integer n_tok, dummy_rc;
     // parameter KEY = 'h2db083053e848cefa30007336c47a5a1;
     // parameter NONCE = 'h3f3607dbce3503ba84f5843d623de056;
     // parameter AD = 'h4153434f4e;
@@ -91,33 +95,47 @@ module tb_encryption;
         
 	kat_total = 0;
 	kat_fd = $fopen("LWC_AEAD_KAT_128_128.txt","r");
-
+	//kat_fd = $fopen("l128y0.txt","r");
 	if (kat_fd == 0) begin
 		$display("ERROR: cannot read file kat");
 		$finish;
 	end
 
 	while (!$feof(kat_fd)) begin
-		kat_rc = $fscanf(kat_fd,
-			" Count = %d Key = %h Nonce = %h PT = %h AD = %h CT = %h",
-			kat_id, kat_key, kat_nonce, kat_pt, kat_ad, kat_result);
-
-		if (kat_rc == 6) begin
-			run_case(
-				kat_id,
-				kat_key,
-				kat_nonce,
-				kat_ad,
-				kat_pt,
-				kat_result[159:128],
-				kat_result[127:0]
-			);
-
-			kat_total = kat_total + 1;
-		end
-		else if (kat_rc != -1) begin
-			$display("ERROR: invaid kat file");
-			$finish;
+		line = "";
+		if ($fgets(line, kat_fd)) begin
+			field = "";
+			val_str = "";
+			n_tok = $sscanf(line, "%s = %s", field, val_str);
+			if (n_tok >= 1) begin
+				case(field)
+					"Count": begin
+						kat_key = 0;
+						kat_nonce = 0;
+						kat_ad = 0;
+						kat_pt = 0;
+						kat_result = 0;
+						if (n_tok == 2) dummy_rc = $sscanf(val_str, "%d", kat_id);
+					end
+					"Key": if (n_tok == 2) dummy_rc = $sscanf(val_str, "%h", kat_key);
+					"Nonce": if (n_tok == 2) dummy_rc = $sscanf(val_str, "%h", kat_nonce);
+					"PT": if (n_tok == 2) dummy_rc = $sscanf(val_str, "%h", kat_pt);
+					"AD": if (n_tok == 2) dummy_rc = $sscanf(val_str, "%h", kat_ad);
+					"CT": if (n_tok == 2) begin
+						dummy_rc = $sscanf(val_str, "%h", kat_result);
+						run_case(
+							kat_id,
+							kat_key,
+							kat_nonce,
+							kat_ad,
+							kat_pt,
+							kat_result >> 128,
+							kat_result[127:0]
+						);
+						kat_total = kat_total + 1;
+					end
+				endcase
+			end
 		end
 	end
 	$fclose(kat_fd);
@@ -129,7 +147,9 @@ module tb_encryption;
     task run_case;
 	    input integer id;
 	    input [127:0] key, nonce;
-	    input [31:0] ad,pt, expected_ct;
+	    input [(`l>0 ? `l-1 : 0):0] ad;
+	    input [(`y>0 ? `y-1 : 0):0] pt;
+	    input [(`y>0 ? `y-1 : 0):0] expected_ct;
 	    input [127:0] expected_tag;
 	    integer n;
 
@@ -157,9 +177,9 @@ module tb_encryption;
 		for(n=0;n<128;n=n+1)
 			read(n);
 
-		if(cipher_text !== expected_ct || tag !== expected_tag) begin
-			$display("TC%0d FAIL", id);
-			$finish;
+		if((`y > 0 && cipher_text !== expected_ct) || tag !== expected_tag) begin
+			$display("TC%0d FAIL | l = %0d y = %0d | tag=%h | exp_tag=%h", id, `l, `y, tag, expected_tag);
+			
 		end
 		else begin
 			@(negedge clk);

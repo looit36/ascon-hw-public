@@ -106,7 +106,9 @@ module Encryption #(
                             state <= PTCT;
                         else
                             state <= FINALIZE;
-                        S <= P_out ^ {{(320-k){1'b0}}, key};
+                        S <= P_out ^ {{(320-k){1'b0}}, key}
+				   ^ (l==0 ? 320'd1 : 320'd0)
+				   ^ ((l==0 && y==0) ? {1'b1, 319'd0} : 320'd0);
                     end
                 end
 
@@ -117,7 +119,8 @@ module Encryption #(
                             state <= PTCT;
                         else
                             state <= FINALIZE;
-                        S <= P_out^({{319{1'b0}}, 1'b1});
+		    	S <= P_out ^ 320'd1 ^ (y==0 ? {1'b1, 319'd0} : 320'd0);
+                        //S <= P_out^({{319{1'b0}}, 1'b1});
                     end
                     else if(permutation_ready && block_ctr != s)
                         S <= P_out;

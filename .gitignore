@@ -20,5 +20,6 @@ test
 
 /physical_design/innovus.cmd*
 /physical_design/innovus.log*
+/physical_design/*.rpt*
 
 
