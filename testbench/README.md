@@ -33,28 +33,12 @@ Fault protection is disabled by default
 
 ## 1. Encryption
 ```
-sed -i 's/^`define TI .*/`define TI 0/' aead_parameters.v
-
-xrun -64bit -timescale 1ns/1ns -f program_files_enc.txt -top tb_encryption -access +rwc -l encryption.log -gui -coverage all
+xrun -64bit -timescale 1ns/1ns -sv -f program_files_enc_all.txt -top tb_enc_all \
+     -access +rwc -l encryption_all.log -coverage all -covoverwrite -covworkdir cov_all
 ```
 
 ## 2. Encryption with Threshold implementation
 ```
-sed -i 's/^`define TI .*/`define TI 1/' aead_parameters.v
-
-xrun -64bit -timescale 1ns/1ns -f program_files_enc.txt -top tb_encryption -access +rwc -l encryption_ti.log -gui -coverage all
-```
-
-## 3. Decryption
-```
-sed -i 's/^`define TI .*/`define TI 0/' aead_parameters.v
-
-xrun -64bit -timescale 1ns/1ns -f program_files_dec.txt -top tb_decryption -access +rwc -l decryption.log -gui -coverage all
-```
-
-## 4. Decryption with Threshold implementation
-```
-sed -i 's/^`define TI .*/`define TI 1/' aead_parameters.v
-
-xrun -64bit -timescale 1ns/1ns -f program_files_dec.txt -top tb_decryption -access +rwc -l decryption_ti.log -gui -coverage all
+xrun -64bit -timescale 1ns/1ns -sv -f program_files_enc_all.txt -top tb_enc_all -defparam tb_enc_all.TI=1 \
+     -access +rwc -l encryption_ti.log -coverage all -covoverwrite -covworkdir cov_all_ti
 ```
